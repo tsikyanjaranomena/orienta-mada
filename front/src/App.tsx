@@ -14,6 +14,7 @@ import ElevesManagement from './pages/admin/ElevesManagement';
 import NotesManagement from './pages/admin/NotesManagement';
 import NotesView from './pages/admin/NotesView';
 import OrientationResultPage from './pages/admin/OrientationResult';
+import OrientationSimulation from './pages/admin/OrientationSimulation';
 import RapportsPage from './pages/admin/RapportsPage';
 
 // Student pages
@@ -40,6 +41,7 @@ const App = () => (
             <Route path="/admin/classes/:id" element={<ClasseDetail />} />
             <Route path="/admin/eleves" element={<ElevesManagement />} />
             <Route path="/admin/orientation/:id" element={<OrientationResultPage />} />
+            <Route path="/admin/orientation/simulation/:id" element={<OrientationSimulation />} />
             <Route path="/admin/notes" element={<NotesManagement />} />
             <Route path="/admin/notes/view" element={<NotesView />} />
             <Route path="/admin/rapports" element={<RapportsPage />} />

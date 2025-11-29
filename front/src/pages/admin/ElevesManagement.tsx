@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { elevesAPI, classesAPI, orientationAPI, type Eleve, type Classe } from '@/services/api';
-import { Plus, ArrowLeft, Search, Play, CheckCircle, FileSearch } from 'lucide-react';
+import { Plus, ArrowLeft, Search, Play, CheckCircle, FileSearch, Wand2 } from 'lucide-react';
 import { toast } from 'sonner';
 import NotFound from '../NotFound';
 import AdminLayout from '@/components/layouts/AdminLayout';
@@ -530,6 +530,16 @@ export default function ElevesManagement() {
                         >
                           <Play className="h-4 w-4 mr-1" />
                           {predicting === eleve.id ? 'Prédiction...' : 'Prédire'}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="ml-2"
+                          onClick={() => navigate(`/admin/orientation/simulation/${eleve.id}`)}
+                          title="Simuler un parcours cible"
+                        >
+                          <Wand2 className="h-4 w-4 mr-1" />
+                          Simuler
                         </Button>
                         <Button
                           variant="ghost"

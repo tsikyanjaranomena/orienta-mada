@@ -22,6 +22,7 @@ urlpatterns = [
     path('orientation/predict/', predict_orientation, name='predict_orientation'),
     path('orientation/<int:eleve_id>/', get_orientation_results, name='orientation_results'),
     path('orientation/results/', get_orientation_results, name='orientation_results_student'),
+    path('orientation/simulation/', simulate_orientation_targets, name='orientation_simulation'),
     
     # Questionnaire RIASEC
     path('questionnaire/', get_questionnaire, name='questionnaire'),

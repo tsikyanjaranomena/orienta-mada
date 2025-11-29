@@ -24,6 +24,114 @@ SALAIRE_METIERS = {
     "Enseignant": {"mada": (800000, 1800000), "international": (1500, 4000)},
 }
 
+# Suggestions de simulation par filière/domaine
+SIMULATION_FILIERES = [
+    {
+        "id": "sciences-exactes",
+        "label": "Sciences Exactes",
+        "description": "Mathématiques, Physique-Chimie, Informatique orientés résolution de problèmes.",
+        "notes": [
+            {"matiere": "Mathématiques", "cible": "15–18", "commentaire": ""},
+            {"matiere": "Physique-Chimie", "cible": "14–17", "commentaire": ""},
+            {"matiere": "Informatique", "cible": "13–16", "commentaire": ""}
+        ],
+        "riasec": [
+            {"type": "Investigateur (I)", "recommandations": ["Curiosité scientifique", "Expérimentation régulière"]},
+            {"type": "Réaliste (R)", "recommandations": ["Projets pratiques", "Clubs sciences/robotique"]}
+        ],
+        "conseils": ["Participer à un club maths/robotique", "Simuler des sujets de concours régionaux"]
+    },
+    {
+        "id": "sciences-experimentales",
+        "label": "Sciences Expérimentales",
+        "description": "SVT, Physique-Chimie, Math appliquées.",
+        "notes": [
+            {"matiere": "SVT", "cible": "14–17", "commentaire": ""},
+            {"matiere": "Physique-Chimie", "cible": "13–16", "commentaire": ""},
+            {"matiere": "Mathématiques", "cible": "12–15", "commentaire": ""}
+        ],
+        "riasec": [
+            {"type": "Investigateur (I)", "recommandations": ["Observation, rigueur scientifique"]},
+            {"type": "Réaliste (R)", "recommandations": ["Manipulations en labo, projets terrain"]}
+        ],
+        "conseils": ["Faire des comptes-rendus de TP détaillés", "Stages courts en labo/clinique si possible"]
+    },
+    {
+        "id": "economiques",
+        "label": "Sciences Économiques",
+        "description": "Économie, SES, Math appliquées, Histoire-Géo.",
+        "notes": [
+            {"matiere": "SES/Éco", "cible": "14–17", "commentaire": ""},
+            {"matiere": "Math appliquées", "cible": "13–16", "commentaire": ""},
+            {"matiere": "Histoire-Géo", "cible": "13–16", "commentaire": ""}
+        ],
+        "riasec": [
+            {"type": "Entreprenant (E)", "recommandations": ["Leadership, projets collectifs"]},
+            {"type": "Investigateur (I)", "recommandations": ["Analyse de données, veille actus"]}
+        ],
+        "conseils": ["Suivre l’actualité économique", "Exposer oralement des synthèses chaque semaine"]
+    },
+    {
+        "id": "lettres",
+        "label": "Lettres & Philosophie",
+        "description": "Français, Philosophie, Langues, Culture générale.",
+        "notes": [
+            {"matiere": "Français", "cible": "14–17", "commentaire": ""},
+            {"matiere": "Philosophie", "cible": "13–16", "commentaire": ""},
+            {"matiere": "Langues", "cible": "13–16", "commentaire": ""}
+        ],
+        "riasec": [
+            {"type": "Artistique (A)", "recommandations": ["Expression écrite, créativité"]},
+            {"type": "Social (S)", "recommandations": ["Débats, clubs de lecture"]}
+        ],
+        "conseils": ["Lire 1 essai / mois", "S’entraîner en débats structurés"]
+    },
+    {
+        "id": "techniques",
+        "label": "Techniques & Informatique",
+        "description": "Informatique, Math appliquées, Physique-Chimie.",
+        "notes": [
+            {"matiere": "Informatique", "cible": "14–17", "commentaire": ""},
+            {"matiere": "Math appliquées", "cible": "13–16", "commentaire": ""},
+            {"matiere": "Physique-Chimie", "cible": "12–15", "commentaire": ""}
+        ],
+        "riasec": [
+            {"type": "Réaliste (R)", "recommandations": ["Montage/maintenance", "Projets makers"]},
+            {"type": "Investigateur (I)", "recommandations": ["Résolution de problèmes techniques"]}
+        ],
+        "conseils": ["Construire un mini-projet (site, app, capteur)", "Contribuer à un club tech"]
+    },
+    {
+        "id": "arts",
+        "label": "Arts & Langues",
+        "description": "Expression créative, langues, culture générale.",
+        "notes": [
+            {"matiere": "Français", "cible": "13–16", "commentaire": ""},
+            {"matiere": "Langues (ANG/MG)", "cible": "13–16", "commentaire": ""},
+            {"matiere": "Culture/Hist-Géo", "cible": "12–15", "commentaire": ""}
+        ],
+        "riasec": [
+            {"type": "Artistique (A)", "recommandations": ["Création (écriture, design)"]},
+            {"type": "Social (S)", "recommandations": ["Scène, présentation orale"]}
+        ],
+        "conseils": ["Portfolio créatif (textes, vidéos)", "Participer à des concours de création"]
+    },
+    {
+        "id": "sport",
+        "label": "Sport",
+        "description": "Performance physique et régularité.",
+        "notes": [
+            {"matiere": "EPS", "cible": "15–18", "commentaire": ""},
+            {"matiere": "Sciences (SVT)", "cible": "12–15", "commentaire": ""}
+        ],
+        "riasec": [
+            {"type": "Réaliste (R)", "recommandations": ["Discipline, entraînement régulier"]},
+            {"type": "Social (S)", "recommandations": ["Travail d’équipe, coaching"]}
+        ],
+        "conseils": ["Programme hebdo (cardio/renfo)", "Tenir un journal de progression"]
+    }
+]
+
 # Questionnaire RIASEC complet
 RIASEC_QUESTIONNAIRE = {
     "titre": "Questionnaire d'Orientation Professionnelle RIASEC",
@@ -588,6 +696,118 @@ def get_orientation_results(request, eleve_id=None):
         return Response({'detail': 'Élève non trouvé'}, status=status.HTTP_404_NOT_FOUND)
     except ResultatOrientation.DoesNotExist:
         return Response({'detail': 'Aucun résultat d\'orientation trouvé'}, status=status.HTTP_404_NOT_FOUND)
+
+
+# ============================================================================
+# ORIENTATION - SIMULATION INVERSE (notes/RIASCEC cibles par filière choisie)
+# ============================================================================
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def simulate_orientation_targets(request):
+    """
+    Retourne les suggestions de notes et recommandations RIASEC pour une filière choisie.
+    Pour l'instant statique, mais peut être relié à un moteur plus riche plus tard.
+    """
+    filiere_id = request.GET.get('filiere')
+    eleve_id = request.GET.get('eleve')
+
+    # Récupérer les notes actuelles de l'élève pour enrichir la simulation
+    current_notes = {}
+    if eleve_id:
+        try:
+            notes_queryset = NotesTrimestre.objects.filter(eleve_id=eleve_id)
+            if notes_queryset.exists():
+                # Moyenne par matière sur l'ensemble des trimestres saisis
+                aggregates = notes_queryset.aggregate(
+                    math_avg=Avg('math'),
+                    pc_avg=Avg('pc'),
+                    svt_avg=Avg('svt'),
+                    fr_avg=Avg('fr'),
+                    mg_avg=Avg('mg'),
+                    ang_avg=Avg('ang'),
+                    hg_avg=Avg('hg'),
+                    info_avg=Avg('info'),
+                    eps_avg=Avg('eps'),
+                )
+                current_notes = {
+                    'math': aggregates.get('math_avg') or 0,
+                    'pc': aggregates.get('pc_avg') or 0,
+                    'svt': aggregates.get('svt_avg') or 0,
+                    'fr': aggregates.get('fr_avg') or 0,
+                    'mg': aggregates.get('mg_avg') or 0,
+                    'ang': aggregates.get('ang_avg') or 0,
+                    'hg': aggregates.get('hg_avg') or 0,
+                    'info': aggregates.get('info_avg') or 0,
+                    'eps': aggregates.get('eps_avg') or 0,
+                }
+        except Exception:
+            current_notes = {}
+
+    def parse_range(cible_str):
+        if not cible_str:
+            return None, None, None
+        s = str(cible_str).replace('–', '-')
+        parts = s.split('-')
+        try:
+            if len(parts) == 2:
+                low = float(parts[0])
+                high = float(parts[1])
+                mid = (low + high) / 2
+                return low, high, mid
+            val = float(parts[0])
+            return val, val, val
+        except Exception:
+            return None, None, None
+
+    def enrich_filiere(f):
+        matiere_map = {
+            'mathématiques': 'math',
+            'math': 'math',
+            'physique-chimie': 'pc',
+            'pc': 'pc',
+            'svt': 'svt',
+            'français': 'fr',
+            'fr': 'fr',
+            'malgache': 'mg',
+            'mg': 'mg',
+            'anglais': 'ang',
+            'ang': 'ang',
+            'histoire-géo': 'hg',
+            'histoire': 'hg',
+            'hg': 'hg',
+            'informatique': 'info',
+            'info': 'info',
+            'eps': 'eps',
+        }
+        notes_details = []
+        for note in f.get('notes', []):
+            cible_str = note.get('cible')
+            low, high, mid = parse_range(cible_str)
+            mat_key = matiere_map.get(note.get('matiere', '').lower(), None)
+            current = current_notes.get(mat_key, None) if mat_key else None
+            delta = None
+            if low is not None and current is not None:
+                delta = round(max(low - float(current), 0), 2)
+            notes_details.append({
+                **note,
+                'cible_min': low,
+                'cible_max': high,
+                'cible_mid': mid,
+                'note_actuelle': round(float(current), 2) if current is not None else None,
+                'delta_min': delta,
+            })
+        enriched = dict(f)
+        enriched['notes'] = notes_details
+        return enriched
+
+    if filiere_id:
+        filiere = next((f for f in SIMULATION_FILIERES if f["id"] == filiere_id), None)
+        if not filiere:
+            return Response({'detail': 'Filière inconnue'}, status=status.HTTP_404_NOT_FOUND)
+        return Response(enrich_filiere(filiere))
+
+    return Response([enrich_filiere(f) for f in SIMULATION_FILIERES])
 
 
 # ============================================================================

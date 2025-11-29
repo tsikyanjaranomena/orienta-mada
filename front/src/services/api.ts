@@ -381,6 +381,16 @@ export const orientationAPI = {
     const response = await apiClient.get(url);
     return response.data;
   },
+
+  simulateTargets: async (filiereId?: string, eleveId?: number) => {
+    const response = await apiClient.get('/orientation/simulation/', {
+      params: {
+        ...(filiereId ? { filiere: filiereId } : {}),
+        ...(eleveId ? { eleve: eleveId } : {}),
+      }
+    });
+    return response.data;
+  },
 };
 
 export default apiClient;
