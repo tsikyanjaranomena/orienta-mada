@@ -1,0 +1,1 @@
+export { ResultatsAcademiquesPage as default } from './RemainingPages';

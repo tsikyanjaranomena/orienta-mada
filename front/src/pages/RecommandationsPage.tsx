@@ -1,0 +1,1 @@
+export { RecommandationsPage as default } from './RemainingPages';

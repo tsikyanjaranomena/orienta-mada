@@ -1,0 +1,1 @@
+export { ResultatsProfessionnelsPage as default } from './RemainingPages';

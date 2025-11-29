@@ -1,0 +1,1 @@
+export { QuestionnairePage as default } from './RemainingPages';
