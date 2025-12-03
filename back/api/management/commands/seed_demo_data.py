@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
 from django.db import transaction
+import random
 
 from api.models import (
     Classe,
@@ -113,30 +114,6 @@ class Command(BaseCommand):
             created["metiers"] += int(was_created)
 
         # Élèves de démo
-        # Profils de notes par niveau (base)
-        notes_par_niveau = {
-            "3e": {
-                1: {"math": 12, "pc": 11, "svt": 12, "fr": 13, "mg": 14, "ang": 12, "hg": 13, "info": 15, "eps": 15},
-                2: {"math": 13, "pc": 12, "svt": 13, "fr": 13, "mg": 14, "ang": 13, "hg": 13, "info": 16, "eps": 15},
-                3: {"math": 14, "pc": 13, "svt": 13, "fr": 14, "mg": 15, "ang": 13, "hg": 14, "info": 16, "eps": 16},
-            },
-            "2nde": {
-                1: {"math": 13, "pc": 12, "svt": 11, "fr": 14, "mg": 13, "ang": 14, "hg": 12, "info": 15, "eps": 14},
-                2: {"math": 14, "pc": 13, "svt": 12, "fr": 14, "mg": 13, "ang": 14, "hg": 13, "info": 15, "eps": 14},
-                3: {"math": 14, "pc": 13, "svt": 12, "fr": 15, "mg": 14, "ang": 15, "hg": 13, "info": 16, "eps": 15},
-            },
-            "1ere": {
-                1: {"math": 15, "pc": 14, "svt": 13, "fr": 15, "mg": 14, "ang": 15, "hg": 13, "info": 16, "eps": 15},
-                2: {"math": 16, "pc": 15, "svt": 14, "fr": 15, "mg": 14, "ang": 15, "hg": 14, "info": 16, "eps": 15},
-                3: {"math": 16, "pc": 15, "svt": 14, "fr": 16, "mg": 15, "ang": 16, "hg": 14, "info": 17, "eps": 16},
-            },
-            "tle": {
-                1: {"math": 16, "pc": 15, "svt": 14, "fr": 15, "mg": 14, "ang": 15, "hg": 14, "info": 17, "eps": 15},
-                2: {"math": 17, "pc": 15, "svt": 15, "fr": 16, "mg": 15, "ang": 16, "hg": 15, "info": 17, "eps": 15},
-                3: {"math": 17, "pc": 16, "svt": 15, "fr": 16, "mg": 15, "ang": 16, "hg": 15, "info": 18, "eps": 16},
-            },
-        }
-
         eleves_seed = [
             {"username": "eleve1", "password": "demo1234", "matricule": "MAT001", "nom": "Ranaivo", "prenom": "Tiana", "genre": "M"},
             {"username": "eleve2", "password": "demo1234", "matricule": "MAT002", "nom": "Razan", "prenom": "Mia", "genre": "F"},
@@ -182,51 +159,58 @@ class Command(BaseCommand):
 
             created["eleves"] += int(eleve_created)
 
-            # Notes sur 3 trimestres pour l'année courante
-            # Notes sur 3 trimestres pour chaque niveau (3e, 2nde, 1ere, tle)
-            # On ajoute une petite variation par élève pour éviter des séries identiques
-            variation = (idx % 3)  # 0,1,2
-            for niveau, notes_profile in notes_par_niveau.items():
-                classe_cible = classes.get(niveau)
-                if not classe_cible:
-                    continue
-                for trimestre, notes_vals in notes_profile.items():
-                    notes_with_variation = {k: min(20, v + variation) for k, v in notes_vals.items()}
+            # Notes sur 3 trimestres pour chaque niveau (3e, 2nde, 1ere, tle) entre 7 et 17
+            variation_eleve = (idx % 3) * 0.5  # petite variation
+            for niveau, classe_cible in classes.items():
+                for trimestre in [1, 2, 3]:
+                    notes_vals = self._random_notes(variation_eleve)
                     note_obj, note_created = NotesTrimestre.objects.update_or_create(
                         eleve=eleve,
                         classe=classe_cible,
                         trimestre=trimestre,
                         annee_scolaire=classe_cible.annee_scolaire,
-                        defaults=notes_with_variation,
+                        defaults=notes_vals,
                     )
                     note_obj.calculer_moyenne()
                     created["notes"] += int(note_created)
 
             eleve.verifier_notes_completes()
 
-            # Marquer un test RIASEC et résultat d'orientation de base
-            scores_riasec = {"R": 60, "I": 70, "A": 55, "S": 65, "E": 50, "C": 60}
-            QuestionnaireReponses.objects.get_or_create(
-                eleve=eleve,
-                defaults={
-                    "reponses": [4] * 40,
-                    "scores_riasec": scores_riasec,
-                    "type_dominant": max(scores_riasec, key=scores_riasec.get),
-                },
-            )
-            eleve.test_riasec_termine = True
+            # Marquer un test RIASEC pour tous sauf deux élèves
+            if idx >= 2:
+                scores_riasec = self._random_riasec_scores()
+                QuestionnaireReponses.objects.get_or_create(
+                    eleve=eleve,
+                    defaults={
+                        "reponses": [random.randint(2, 5) for _ in range(40)],
+                        "scores_riasec": scores_riasec,
+                        "type_dominant": max(scores_riasec, key=scores_riasec.get),
+                    },
+                )
+                eleve.test_riasec_termine = True
+                created["riasec"] += 1
+            else:
+                eleve.test_riasec_termine = False
             eleve.save(update_fields=["test_riasec_termine"])
-            created["riasec"] += 1
 
-            # Prédiction IA de base
-            prediction = predictor.predict(self._notes_to_predictor_input(eleve))
+            # Résultat d'orientation (IA ou fallback réaliste par filière)
+            prediction = None
+            try:
+                prediction = predictor.predict(self._notes_to_predictor_input(eleve))
+            except Exception:
+                prediction = None
+
+            scores_academiques, top_filieres, filiere_recommandee, confiance = self._build_orientation_scores(
+                filieres_data, prediction
+            )
+
             ResultatOrientation.objects.update_or_create(
                 eleve=eleve,
                 defaults={
-                    "scores_academiques": prediction["scores"],
-                    "top_filieres": prediction["top_filieres"],
-                    "filiere_recommandee": prediction["filiere_recommandee"],
-                    "confiance": prediction["top_filieres"][0]["score"] if prediction["top_filieres"] else 0,
+                    "scores_academiques": scores_academiques,
+                    "top_filieres": top_filieres,
+                    "filiere_recommandee": filiere_recommandee,
+                    "confiance": confiance,
                     "lancee_par": admin,
                 },
             )
@@ -264,3 +248,54 @@ class Command(BaseCommand):
                 else:
                     notes_data[key] = current_value
         return notes_data
+
+    def _random_notes(self, variation=0.0):
+        """Génère des notes réalistes entre 7 et 17 avec une petite variation."""
+        def clamp(val):
+            return max(7, min(17, val))
+
+        base = {
+            "math": clamp(random.uniform(9, 16) + variation),
+            "pc": clamp(random.uniform(8, 15) + variation),
+            "svt": clamp(random.uniform(8, 15) + variation),
+            "fr": clamp(random.uniform(9, 16) + variation),
+            "mg": clamp(random.uniform(9, 16) + variation),
+            "ang": clamp(random.uniform(9, 16) + variation),
+            "hg": clamp(random.uniform(8, 15) + variation),
+            "info": clamp(random.uniform(9, 16) + variation),
+            "eps": clamp(random.uniform(10, 17) + variation),
+        }
+        return {k: round(v, 2) for k, v in base.items()}
+
+    def _random_riasec_scores(self):
+        """Scores RIASEC normalisés sur 100, réalistes."""
+        raw = {k: random.uniform(40, 90) for k in ["R", "I", "A", "S", "E", "C"]}
+        max_val = max(raw.values()) if raw else 1
+        return {k: round((v / max_val) * 100, 2) for k, v in raw.items()}
+
+    def _build_orientation_scores(self, filieres_data, prediction):
+        """
+        Construit des scores de filière réalistes (partitionnés sur toutes les filières),
+        en utilisant le modèle si disponible, sinon un fallback aléatoire cohérent.
+        """
+        scores = {}
+        if prediction and prediction.get("scores"):
+            scores = {k: min(91.5, float(v)) for k, v in prediction["scores"].items()}
+        else:
+            base_score = 88  # plafond réaliste
+            step = 4.5
+            filieres_shuffled = filieres_data[:]
+            random.shuffle(filieres_shuffled)
+            for idx, filiere in enumerate(filieres_shuffled):
+                jitter = random.uniform(-3, 3)
+                raw = base_score - idx * step + jitter
+                scores[filiere["nom"]] = round(max(52, min(91.5, raw)), 2)
+
+        top_filieres = sorted(
+            [{"nom": nom, "score": sc} for nom, sc in scores.items()],
+            key=lambda x: x["score"],
+            reverse=True,
+        )
+        filiere_recommandee = top_filieres[0]["nom"] if top_filieres else None
+        confiance = top_filieres[0]["score"] if top_filieres else 0
+        return scores, top_filieres[:5], filiere_recommandee, confiance
